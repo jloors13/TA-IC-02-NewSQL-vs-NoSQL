@@ -1,0 +1,1 @@
+# TA-IC-02-NewSQL-vs-NoSQL
