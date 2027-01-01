@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.25cm]{geometry}
+\usepackage{array,booktabs,tabularx}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\addbibresource{referencias.bib}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\begin{document}
+{\small Universidad Técnica Estatal de Quevedo · Carrera de Software\\
+Aplicaciones Distribuidas · TA-IC-02 · Paralelo B\par}
+\vspace{0.45em}
+{\LARGE\bfseries NewSQL frente a NoSQL\par}
+{\large Jordan Josué Loor Suárez\par}
+
+\section{Ficha comparativa}
+
+CockroachDB combina SQL y transacciones distribuidas, rasgos de NewSQL \cite{pavlo,crdb}. Cassandra es una base NoSQL de columnas anchas cuya consistencia se configura por operación \cite{cass,dynamo}. La comparación usa CockroachDB v25.3 y Apache Cassandra 4.1.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.65cm}*{2}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Criterio & \textbf{CockroachDB (NewSQL)} & \textbf{Apache Cassandra (NoSQL)} \\
+\midrule
+Modelo de datos & Relacional. Las tablas e índices SQL se representan internamente como pares clave--valor \cite{crdb}. & Columnas anchas con CQL. Se diseña la tabla para la consulta y se agrupan filas por clave de partición \cite{cass}. \\
+Fragmentación & Divide el espacio ordenado de claves en rangos contiguos que pueden dividirse y redistribuirse \cite{crdb,raft}. & Aplica hash a la clave de partición y asigna el token a un tramo del anillo \cite{dynamo}. \\
+Replicación & Tres réplicas por rango de datos de usuario por defecto. Raft confirma escrituras con mayoría (dos de tres) \cite{crdb,raft}. & Sin líder fijo en operaciones ordinarias. El factor se configura por \emph{keyspace}; si se aplica \texttt{default\_keyspace\_rf} al omitirlo, su valor inicial es 1 \cite{dynamo,ddl,cassconfig}. \\
+Consistencia & Aislamiento \texttt{SERIALIZABLE} por defecto y \texttt{READ COMMITTED} como opción. También ofrece lecturas históricas consistentes desde réplicas \cite{crdb,tx,follower}. & \texttt{ONE}, \texttt{QUORUM}, \texttt{LOCAL\_QUORUM} y \texttt{ALL}, entre otros. El nivel fija cuántas réplicas deben responder; una lectura a nivel bajo puede ver un valor anterior \cite{dynamo}. \\
+CAP y PACELC & Con tres réplicas separadas 2+1, solo el lado con mayoría puede confirmar escrituras (CP). Sin partición, la escritura espera al cuórum para preservar consistencia (EC). Las lecturas históricas favorecen latencia a cambio de frescura \cite{abadi,raft,follower}. & Con RF=3 y separación 2+1, \texttt{ONE} puede operar en ambos lados, con riesgo de divergencia. \texttt{QUORUM} exige dos respuestas y falla en el lado aislado. Sin partición, \texttt{ONE} favorece latencia y el cuórum aumenta la coordinación \cite{abadi,dynamo}. \\
+Transacciones & ACID sobre varias filas, tablas y rangos con confirmación atómica \cite{crdb,tx}. & Las transacciones ligeras usan Paxos para cambios condicionales linealizables en una partición \cite{cassarch,guarantees}. \\
+Caso típico & Procesamiento transaccional en línea, por ejemplo pedidos e inventario \cite{pavlo,orders}. & Series temporales de telemetría consultadas por sensor y período \cite{instana}. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+
+\clearpage
+\input{analisis.tex}
+
+\section{Declaración de uso de inteligencia artificial}
+Se utilizó Codex (GPT-6.2 Sol) para señalar errores en las referencias y para realizar sugerencias para la organización de la ficha comparativa y el análisis técnico. Verifiqué los datos de la ficha consultando el archivo de configuración de Cassandra para confirmar el factor de replicación predeterminado y la documentación de CockroachDB para comprobar cuántas réplicas deben responder para confirmar una escritura.
+\printbibliography[title={Referencias}]
+\end{document}
+
